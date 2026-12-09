@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Asedio Integral · La Batalla de las Antiderivadas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+  <header id="topbar">
+    <div class="brand">ASEDIO <span>INTEGRAL</span></div>
+    <div class="pill">RONDA <b id="roundLabel">1</b></div>
+
+    <div id="teamCards" class="team-cards"></div>
+
+    <div class="tools">
+      <button id="viewBtn" class="mini-btn" title="Alternar vista 2D / 3D">Vista: 3D</button>
+      <button id="assistBtn" class="mini-btn" title="Mostrar u ocultar la trayectoria fantasma y el área de ayuda">Asistencia: ON</button>
+      <button id="soundBtn" class="mini-btn icon" title="Sonido">🔊</button>
+      <button id="helpBtn" class="mini-btn icon" title="Cómo jugar">?</button>
+      <button id="resetBtn" class="mini-btn" title="Reiniciar partida">Reiniciar</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="stage">
+      <canvas id="scene"></canvas>
+
+      <aside id="radar" class="radar-panel">
+        <div class="radar-title">
+          <span>RADAR DE OBJETIVOS</span>
+          <button id="radarToggle" class="mini-btn icon" title="Colapsar radar">−</button>
+        </div>
+        <div id="targetList"></div>
+      </aside>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <div id="banner" class="banner hidden">
+        <div class="banner-main" id="bannerMain"></div>
+        <div class="banner-sub" id="bannerSub"></div>
+      </div>
+    </div>
+
+    <aside id="console">
+      <div class="console-head">
+        <div>
+          <div class="label">TURNO ACTUAL</div>
+          <div id="turnName" class="turn-name">Escuadrón Azul</div>
+        </div>
+        <div id="phaseLabel" class="phase">Apunta y lanza</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>01</span> TÉCNICA DE INTEGRACIÓN</div>
+        <div id="techRow" class="tech-row"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>02</span> FUNCIÓN A INTEGRAR</div>
+        <div class="formula-row">
+          <span class="fx">f(x) =</span>
+          <input id="formula" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="Ej: 2x + 1">
+          <button id="launchBtn" class="launch-btn">
+            <span>LANZAR</span><small>∫</small>
+          </button>
+        </div>
+        <div class="valid-row">
+          <span id="validation" class="validation">Elige una técnica y escribe f(x).</span>
+          <span id="costLabel" class="cost">Costo: —</span>
+        </div>
+        <div class="antideriv">
+          <span class="anti-label">F(x) = ∫<sub>0</sub><sup>x</sup> f(t) dt =</span>
+          <b id="antiderivative">—</b>
+        </div>
+        <div class="examples" id="examples"></div>
+      </div>
+
+      <div class="mini-wrap">
+        <div class="mini-head">
+          <span>ÁREA BAJO f(t)</span>
+          <span id="areaLabel">—</span>
+        </div>
+        <canvas id="miniGraph"></canvas>
+      </div>
+
+      <div class="tip" id="tipLine">
+        La altura del cohete es el <b>área acumulada</b> bajo tu función: si necesitas F(5) = 5, una opción es f(x) = 1.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= INTRO ================= -->
+<div id="intro" class="overlay">
+  <div class="modal intro-modal">
+    <p class="eyebrow">CÁLCULO INTEGRAL · APRENDIZAJE BASADO EN JUEGOS</p>
+    <h1>ASEDIO <span>INTEGRAL</span></h1>
+    <p class="lead">La flota del Guardián bloquea Integralia. Hasta <b>cuatro escuadrones</b> compiten por
+      derribarla, pero aquí las balas se calculan: <b>la trayectoria del cohete es la antiderivada de tu función</b>.</p>
+
+    <div class="story-box">
+      <p><b>Año 1711.</b> El Guardián del Teorema encerró la ciudad en un bucle de áreas infinitas.
+        Solo los escuadrones de cartógrafos pueden romper el asedio. Cada disparo abre una integral:
+        la <b>altura</b> que alcanza el cohete en <span class="math">x</span> es el <b>área acumulada</b>
+        bajo <span class="math">f(t)</span> desde 0 hasta <span class="math">x</span>.</p>
+      <p class="math-line">F(x) = ∫<sub>0</sub><sup>x</sup> f(t) dt &nbsp;⟹&nbsp; el cohete vuela sobre la curva F(x)</p>
+    </div>
+
+    <div class="how-grid">
+      <div><span>1</span><b>Elige técnica</b><small>Cada tipo de función tiene un costo en energía.</small></div>
+      <div><span>2</span><b>Escribe f(x)</b><small>El juego calcula su antiderivada F(x).</small></div>
+      <div><span>3</span><b>Lanza</b><small>El cohete sigue F(x) y busca impactar la flota.</small></div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="start4p" class="primary">Jugar 4 jugadores</button>
+      <button id="start2p" class="ghost">Jugar 2 jugadores</button>
+      <button id="startCpu" class="ghost">Jugar vs CPU</button>
+      <button id="introHelp" class="ghost">Cómo jugar</button>
+    </div>
+    <p class="tiny">4 jugadores en el mismo teclado: cada escuadrón juega su turno. Derribar una nave recupera energía; quedarte sin energía te elimina.</p>
+  </div>
+</div>
+
+<!-- ================= HELP ================= -->
+<div id="help" class="overlay hidden">
+  <div class="modal help-modal">
+    <button id="closeHelp" class="close-x" title="Cerrar">✕</button>
+    <h2>Cómo jugar</h2>
+    <p>De <b>2 a 4 escuadrones</b> se alternan para derribar la flota del Guardián. En el modo de 4
+      jugadores todos comparten el teclado y cada uno juega su turno. Gana quien logre más impactos
+      cuando la flota desaparezca, o el último escuadrón que conserve energía.</p>
+
+    <h3>El núcleo matemático</h3>
+    <p>Eliges una función <span class="math">f(x)</span>. El cohete no sigue <span class="math">f</span>:
+      sigue su <b>antiderivada</b> <span class="math">F(x) = ∫<sub>0</sub><sup>x</sup> f(t) dt</span>. Por eso la altura del cohete
+      en <span class="math">x</span> es exactamente el área acumulada bajo <span class="math">f</span> hasta ese punto.
+      Para impactar una nave ubicada en <span class="math">(x, y)</span> necesitas que <span class="math">F(x) = y</span>.</p>
+    <p class="example-line">Ejemplo: la nave está en <b>(4, 8)</b>. Si eliges <span class="math">f(x) = x</span>,
+      entonces <span class="math">F(x) = x²/2</span> y <span class="math">F(4) = 8</span>: impacto seguro.</p>
+
+    <h3>Reglas</h3>
+    <ul>
+      <li>Cada escuadrón empieza con <b>8.000 ⚡</b>. Cada lanzamiento cuesta según la técnica.</li>
+      <li>La función escrita debe corresponder al <b>tipo</b> de la técnica elegida.</li>
+      <li>Un impacto otorga <b>+2.200 ⚡</b> (y <b>+600 ⚡</b> extra si es muy preciso).</li>
+      <li>Si al comenzar tu turno tienes menos de <b>1.200 ⚡</b>, tu escuadrón queda eliminado.</li>
+      <li>La flota tiene <b>6 naves</b>. Cuando todas caen, gana quien tenga más impactos; si hay
+        empate, decide la energía restante.</li>
+      <li>En <b>4 jugadores</b> el turno pasa Azul → Magenta → Verde → Ámbar. Si un escuadrón cae,
+        los demás siguen compitiendo.</li>
+    </ul>
+
+    <h3>Costos y tipos</h3>
+    <table>
+      <thead><tr><th>Técnica</th><th>Forma</th><th>Costo</th></tr></thead>
+      <tbody>
+        <tr><td>Constante</td><td class="math">k</td><td>1.200 ⚡</td></tr>
+        <tr><td>Lineal</td><td class="math">ax + b</td><td>2.000 ⚡</td></tr>
+        <tr><td>Inversa</td><td class="math">a/x</td><td>2.400 ⚡</td></tr>
+        <tr><td>Raíz</td><td class="math">a√x</td><td>2.600 ⚡</td></tr>
+        <tr><td>Cuadrática</td><td class="math">ax² + bx + c</td><td>3.000 ⚡</td></tr>
+        <tr><td>Cúbica</td><td class="math">ax³ + …</td><td>3.800 ⚡</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Controles</h3>
+    <ul>
+      <li>Clic en una nave del radar o del campo para fijar el objetivo.</li>
+      <li><b>Teclas 1–6</b> eligen la técnica de integración.</li>
+      <li><b>Enter</b> en la casilla de función lanza el cohete.</li>
+      <li><b>Asistencia ON</b> muestra la trayectoria fantasma y el área acumulada. Apágala para el modo experto.</li>
+      <li>El borde del panel y el color del cohete indican de quién es el turno.</li>
+      <li><b>Vista 3D/2D</b> cambia la cámara del campo de batalla sin afectar las reglas.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= END ================= -->
+<div id="end" class="overlay hidden">
+  <div class="modal end-modal">
+    <p class="eyebrow" id="endEyebrow">FIN DE LA BATALLA</p>
+    <h1 id="endTitle">Victoria</h1>
+    <div class="winner-line" id="endWinner"></div>
+    <p class="lead" id="endReason"></p>
+
+    <div class="score-grid" id="endStats"></div>
+
+    <div class="end-actions">
+      <button id="playAgain" class="primary">Jugar de nuevo</button>
+      <button id="downloadLog" class="ghost">Descargar registro (CSV)</button>
+      <button id="endHelp" class="ghost">Ver reglas</button>
+    </div>
+    <p class="tiny">El registro incluye cada disparo, su antiderivada y el resultado: úsalo en el análisis de resultados del proyecto.</p>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
